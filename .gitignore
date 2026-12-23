@@ -1,0 +1,20 @@
+# Secrets et réglages propres à chaque ordinateur
+.env
+
+# Environnement virtuel Python
+.venv/
+venv/
+env/
+
+# Fichiers générés par Python
+__pycache__/
+*.pyc
+
+# Base de données locale et fichiers envoyés par les utilisateurs
+db.sqlite3*
+media/
+staticfiles/
+
+# Éditeurs
+.vscode/
+.idea/
