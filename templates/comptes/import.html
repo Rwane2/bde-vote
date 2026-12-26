@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Import des étudiants · BDE-Vote{% endblock %}
+{% block content %}
+<div class="titre-grand"><h1>Importer les étudiants</h1><p>Colonnes attendues : matricule, nom, prenom, email, filiere. Le matricule sert d'identifiant.</p></div>
+<form method="post" enctype="multipart/form-data" class="formulaire">
+  {% csrf_token %}
+  {{ form.as_div }}
+  <button class="bouton bouton-plein" type="submit">Importer le fichier</button>
+</form>
+
+{% if rapport %}
+<h2 style="margin-top:2.2rem">Résultat de l'import</h2>
+<p>{{ rapport.crees|length }} compte(s) créé(s), {{ rapport.inscrits }} inscription(s) ajoutée(s), {{ rapport.deja }} déjà inscrit(s).</p>
+{% if rapport.erreurs %}
+<div class="note"><strong>Lignes ignorées</strong>
+  <ul style="margin:.4rem 0 0">{% for e in rapport.erreurs %}<li>{{ e }}</li>{% endfor %}</ul></div>
+{% endif %}
+{% if rapport.crees %}
+<div class="note note-danger"><strong>Notez ces mots de passe maintenant.</strong> Ils ne seront plus jamais affichés.</div>
+<p><a class="bouton" download="identifiants.csv" href="{{ rapport.csv_uri }}">Télécharger les identifiants (CSV)</a></p>
+<div class="tableau-conteneur"><table class="tableau">
+  <thead><tr><th>Matricule</th><th>Nom</th><th>Mot de passe</th></tr></thead>
+  <tbody>{% for c in rapport.crees %}<tr><td>{{ c.matricule }}</td><td>{{ c.nom }}</td><td><code>{{ c.mdp }}</code></td></tr>{% endfor %}</tbody>
+</table></div>
+{% endif %}
+{% endif %}
+{% endblock %}

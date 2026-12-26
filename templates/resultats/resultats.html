@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Résultats | BDE-Vote{% endblock %}
+{% block content %}
+<div class="titre-grand"><h1>Résultats</h1>
+  <p>{{ election.titre }}, {{ election.annee_universitaire }}.
+  {% if election.statut == 'cloturee' %}Visibles uniquement par l'administrateur jusqu'à la publication.{% endif %}</p></div>
+
+<div class="carte participation">
+  <div class="donut" style="--p:{{ taux|stringformat:".1f" }}"><span><b>{{ taux }} %</b>participation</span></div>
+  <div><div class="gros-chiffre">{{ votants }} <span>sur {{ inscrits }} inscrit{{ inscrits|pluralize }}</span></div>
+    <p class="discret">{{ votants }} votant{{ votants|pluralize }}</p></div>
+</div>
+
+<div class="groupe classement">
+  {% for l in lignes %}
+  <div class="resultat resultat-liste{% if l.voix > 0 and l.voix == lignes.0.voix %} resultat-gagnant{% endif %}">
+    <div class="resultat-tete">
+      <strong>{{ l.nom_liste }}{% if l.voix > 0 and l.voix == lignes.0.voix %} <span class="pastille pastille-ok" style="margin-left:.4rem">{% if election.statut == 'publiee' %}Élue{% else %}En tête{% endif %}</span>{% endif %}</strong>
+      <span class="resultat-voix">{{ l.voix }} voix <small>({{ l.pct }} %)</small></span>
+    </div>
+    <div class="jauge" role="img" aria-label="{{ l.nom_liste }} : {{ l.pct }} pour cent"><div class="jauge-plein" style="width:{{ l.pct|stringformat:".1f" }}%"></div></div>
+  </div>
+  {% endfor %}
+  <div class="resultat">
+    <div class="resultat-tete"><strong>Vote blanc</strong><span class="resultat-voix">{{ blancs }} <small>({{ pct_blancs }} %)</small></span></div>
+    <div class="jauge" role="img" aria-label="Vote blanc : {{ pct_blancs }} pour cent"><div class="jauge-plein jauge-blanc" style="width:{{ pct_blancs|stringformat:".1f" }}%"></div></div>
+  </div>
+</div>
+{% if user.role == 'admin' %}<p style="margin-top:1.2rem"><a class="bouton" href="{% url 'export_resultats' %}">Exporter en CSV</a></p>{% endif %}
+{% endblock %}

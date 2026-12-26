@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}{{ titre }} | BDE-Vote{% endblock %}
+{% block content %}
+<section class="annonce">
+  {% if cachet %}
+  <div class="succes-icone"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="succes-trait" pathLength="1" d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+  {% endif %}
+  <h1>{{ titre }}</h1>
+  <p class="discret">{{ texte }}</p>
+  <a class="bouton bouton-plein" href="{% url 'accueil' %}">Retour à l'accueil</a>
+</section>
+{% endblock %}

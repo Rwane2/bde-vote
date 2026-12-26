@@ -1,0 +1,102 @@
+{% load static %}<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#004455">
+  <title>{% block title %}BDE-Vote{% endblock %}</title>
+  <link rel="icon" href="{{ ECOLE.icone }}">
+  <link rel="stylesheet" href="{% static 'vendor/bootstrap.min.css' %}">
+  <link rel="stylesheet" href="{% static 'css/bde.css' %}">
+</head>
+<body class="{% if user.is_authenticated %}avec-onglets{% endif %}">
+{% with u=request.resolver_match.url_name %}
+<header class="entete">
+  <div class="page-large entete-int">
+    <a class="marque" href="{% url 'accueil' %}">
+      <img src="{{ ECOLE.logo }}" alt="{{ ECOLE.nom }}" width="320" height="87">
+      <span class="marque-nom">BDE-Vote</span>
+    </a>
+    {% if user.is_authenticated %}
+    <nav class="nav-bureau" aria-label="Navigation principale">
+      <a class="nav-lien {% if u == 'accueil' %}actif{% endif %}" href="{% url 'accueil' %}">Accueil</a>
+      <a class="nav-lien {% if u == 'liste_listes' or u == 'detail_liste' %}actif{% endif %}" href="{% url 'liste_listes' %}">Listes</a>
+      {% if user.role == 'etudiant' %}
+        <a class="nav-lien {% if u == 'voter' %}actif{% endif %}" href="{% url 'voter' %}">Voter</a>
+      {% elif user.role == 'directeur' %}
+        <a class="nav-lien {% if u == 'ma_fiche' %}actif{% endif %}" href="{% url 'ma_fiche' %}">Ma fiche</a>
+        <a class="nav-lien {% if u == 'mon_programme' %}actif{% endif %}" href="{% url 'mon_programme' %}">Mon programme</a>
+      {% elif user.role == 'admin' %}
+        <a class="nav-lien" href="{% url 'admin:index' %}">Administration</a>
+        <a class="nav-lien {% if u == 'import_etudiants' %}actif{% endif %}" href="{% url 'import_etudiants' %}">Import</a>
+        <a class="nav-lien {% if u == 'participation' %}actif{% endif %}" href="{% url 'participation' %}">Participation</a>
+      {% endif %}
+      <a class="nav-lien {% if u == 'resultats' %}actif{% endif %}" href="{% url 'resultats' %}">Résultats</a>
+    </nav>
+    <a class="avatar-lien" href="{% url 'compte' %}" aria-label="Mon compte">
+      <span class="nom">{{ user.get_full_name|default:user.username }}</span>
+      <span class="avatar" aria-hidden="true">{{ user.first_name|default:user.username|slice:":1"|upper }}{{ user.last_name|slice:":1"|upper }}</span>
+    </a>
+    {% else %}
+    <nav class="menu-public" aria-label="Navigation">
+      <a class="lien" href="{% url 'accueil' %}#deroule">Comment ça marche</a>
+      <a class="lien" href="{% url 'accueil' %}#bde">Le BDE</a>
+      {% if u != 'login' %}<a class="bouton bouton-plein bouton-petit" href="{% url 'login' %}">Se connecter</a>{% endif %}
+    </nav>
+    {% endif %}
+  </div>
+</header>
+
+{% block main %}
+<main class="page">
+  {% for m in messages %}<div class="message message-{{ m.tags }}" role="status">{{ m }}</div>{% endfor %}
+  {% block content %}{% endblock %}
+</main>
+{% endblock %}
+
+<footer class="pied" style="--photo:url('{% static 'img/fond-pied.webp' %}')">
+  <div class="page-large pied-int">
+    <div>
+      <img src="{{ ECOLE.logo }}" alt="{{ ECOLE.nom }}" width="320" height="87">
+      <p>{{ ECOLE.adresse }}</p>
+    </div>
+    <ul>
+      <li><a href="mailto:{{ ECOLE.email }}">{{ ECOLE.email }}</a></li>
+      <li>WhatsApp : {{ ECOLE.whatsapp }}</li>
+      <li><a href="{{ ECOLE.site }}" target="_blank" rel="noopener">dit.sn</a></li>
+    </ul>
+    <ul>
+      {% for r in ECOLE.reseaux %}<li><a href="{{ r.url }}" target="_blank" rel="noopener">{{ r.nom }}</a></li>{% endfor %}
+    </ul>
+  </div>
+</footer>
+
+{% if user.is_authenticated %}
+<nav class="onglets" aria-label="Onglets">
+  <a class="onglet {% if u == 'accueil' %}actif{% endif %}" href="{% url 'accueil' %}">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Accueil</a>
+  <a class="onglet {% if u == 'liste_listes' or u == 'detail_liste' %}actif{% endif %}" href="{% url 'liste_listes' %}">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><circle cx="17.5" cy="9" r="2.5"/><path d="M17 14.2c2.7 0 4.5 1.8 4.5 4.3"/></svg>Listes</a>
+  {% if user.role == 'etudiant' %}
+  <a class="onglet {% if u == 'voter' %}actif{% endif %}" href="{% url 'voter' %}">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><path d="M8 12.5l3 3 5-6"/></svg>Voter</a>
+  {% elif user.role == 'directeur' %}
+  <a class="onglet {% if u == 'ma_fiche' %}actif{% endif %}" href="{% url 'ma_fiche' %}">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>Ma fiche</a>
+  <a class="onglet {% if u == 'mon_programme' %}actif{% endif %}" href="{% url 'mon_programme' %}">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M9 12h6M9 16h6"/></svg>Programme</a>
+  {% elif user.role == 'admin' %}
+  <a class="onglet {% if u == 'participation' %}actif{% endif %}" href="{% url 'participation' %}">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>Participation</a>
+  {% endif %}
+  <a class="onglet {% if u == 'resultats' %}actif{% endif %}" href="{% url 'resultats' %}">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>Résultats</a>
+  {% if user.role == 'admin' %}
+  <a class="onglet" href="{% url 'admin:index' %}">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>Admin</a>
+  {% endif %}
+</nav>
+{% endif %}
+{% endwith %}
+</body>
+</html>

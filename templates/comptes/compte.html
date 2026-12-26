@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Mon compte | BDE-Vote{% endblock %}
+{% block content %}
+<div class="titre-grand"><h1>Mon compte</h1></div>
+<div class="compte-tete">
+  <span class="avatar avatar-grand">{{ user.first_name|default:user.username|slice:":1"|upper }}{{ user.last_name|slice:":1"|upper }}</span>
+  <div><strong>{{ user.get_full_name|default:user.username }}</strong><br><span class="discret">{{ user.get_role_display }}</span></div>
+</div>
+<div class="groupe">
+  <div class="rang"><span>Matricule</span><span class="rang-valeur">{{ user.matricule }}</span></div>
+  <div class="rang"><span>E-mail</span><span class="rang-valeur">{{ user.email }}</span></div>
+  {% if user.filiere %}<div class="rang"><span>Filière</span><span class="rang-valeur">{{ user.filiere }}</span></div>{% endif %}
+</div>
+<p style="margin-top:1.4rem"><a class="bouton" href="{% url 'changer_mdp' %}">Changer mon mot de passe</a></p>
+<form method="post" action="{% url 'logout' %}" style="margin-top:1.4rem">
+  {% csrf_token %}
+  <div class="groupe"><button type="submit" class="rang deconnexion">Se déconnecter</button></div>
+</form>
+{% endblock %}

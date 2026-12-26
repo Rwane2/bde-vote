@@ -1,0 +1,9 @@
+Django==5.2.*
+Pillow
+openpyxl
+defusedxml      # protège la lecture des fichiers Excel
+whitenoise      # sert les fichiers statiques en production
+# PostgreSQL (recommandé) :
+psycopg2-binary
+# ou MySQL (à la place de psycopg2) :
+# mysqlclient

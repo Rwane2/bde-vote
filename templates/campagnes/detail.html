@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}{{ cand.nom_liste }} | BDE-Vote{% endblock %}
+{% block content %}
+<a href="{% url 'liste_listes' %}" class="retour">‹ Listes</a>
+<div class="profil-tete">
+  <span class="ident ident-grand">{% if cand.logo %}<img src="{{ cand.logo.url }}" alt="Logo de {{ cand.nom_liste }}">{% else %}{{ cand.nom_liste|slice:":1" }}{% endif %}</span>
+  <div><h1>{{ cand.nom_liste }}</h1>{% if cand.slogan %}<p class="slogan">{{ cand.slogan }}</p>{% endif %}</div>
+</div>
+<div class="carte profil-stats">
+  <div><b>{{ cand.liste_membres|length }}</b><span>membres</span></div>
+  <div><b>{% if programme_visible %}{{ programme.liste_axes|length }}{% else %}0{% endif %}</b><span>axes</span></div>
+  <div><b>{{ cand.directeur.first_name|default:cand.directeur.username }}</b><span>directeur</span></div>
+</div>
+
+{% if programme_visible %}
+  {% if programme.statut_validation != 'valide' %}<div class="apercu">Aperçu : programme non validé, invisible des étudiants.</div>{% endif %}
+  {% if programme.resume %}<p class="profil-bio">{{ programme.resume|linebreaksbr }}</p>{% endif %}
+  {% if programme.liste_axes %}
+  <div class="titre-groupe">Programme</div>
+  <div class="groupe">{% for a in programme.liste_axes %}<div class="rang"><span>{{ a }}</span></div>{% endfor %}</div>
+  {% endif %}
+  {% if programme.document %}<p style="margin-top:1rem"><a class="bouton" href="{{ programme.document.url }}" target="_blank" rel="noopener">Télécharger le programme en PDF</a></p>{% endif %}
+{% else %}
+  <div class="note">Le programme sera publié après sa validation.</div>
+{% endif %}
+
+<div class="titre-groupe">L'équipe</div>
+<div class="groupe">
+  {% for m in cand.liste_membres %}<div class="rang"><span>{{ m }}</span></div>{% empty %}<div class="rang"><span class="discret">Membres non renseignés</span></div>{% endfor %}
+</div>
+{% endblock %}

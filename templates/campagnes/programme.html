@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Mon programme · BDE-Vote{% endblock %}
+{% block content %}
+<div class="titre-grand"><h1>Mon programme <span class="etat">{{ prog.get_statut_validation_display }}</span></h1></div>
+{% if prog.commentaire_admin and prog.statut_validation == 'corriger' %}
+<div class="note note-danger"><strong>L'administrateur demande une correction.</strong><br>{{ prog.commentaire_admin|linebreaksbr }}</div>
+{% endif %}
+{% if not editable %}<p class="note">Le programme n'est pas modifiable pour le moment : il est en attente, validé, ou le vote est ouvert.</p>{% endif %}
+<form method="post" enctype="multipart/form-data" class="formulaire">
+  {% csrf_token %}
+  {{ form.as_div }}
+  {% if editable %}
+  <div class="rangee">
+    <button class="bouton" type="submit">Enregistrer le brouillon</button>
+    <button class="bouton bouton-plein" type="submit" name="soumettre" value="1">Envoyer pour validation</button>
+  </div>
+  {% endif %}
+</form>
+{% endblock %}

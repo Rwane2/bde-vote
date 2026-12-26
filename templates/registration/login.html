@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Connexion | BDE-Vote{% endblock %}
+{% block main %}
+<main class="connexion">
+  <div class="connexion-photo" style="--photo:url('{{ ECOLE.photo_connexion }}')" aria-hidden="true"></div>
+  <div class="connexion-form">
+    {% for m in messages %}<div class="message message-{{ m.tags }}" role="status">{{ m }}</div>{% endfor %}
+    <h1>Connexion</h1>
+    <p class="discret">Utilisez votre matricule et le mot de passe remis par l'administration.</p>
+    {% if form.errors %}<p class="erreur" role="alert">Matricule ou mot de passe incorrect. Vérifiez les majuscules et réessayez. Après 5 essais, la connexion est bloquée pendant 15 minutes.</p>{% endif %}
+    <form method="post">
+      {% csrf_token %}
+      <div class="champs">
+        <div><label for="id_username">Matricule</label>
+          <input type="text" name="username" id="id_username" autofocus required autocomplete="username" autocapitalize="none"></div>
+        <div><label for="id_password">Mot de passe</label>
+          <input type="password" name="password" id="id_password" required autocomplete="current-password"></div>
+      </div>
+      <button class="bouton bouton-plein bouton-large" type="submit">Se connecter</button>
+    </form>
+  </div>
+</main>
+{% endblock %}

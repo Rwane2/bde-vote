@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Listes | BDE-Vote{% endblock %}
+{% block content %}
+<div class="titre-grand"><h1>Listes</h1>{% if election %}<p>{{ election.titre }}</p>{% endif %}</div>
+{% include "partials/stories.html" with listes=candidatures %}
+<div class="fil">
+  {% for c in candidatures %}
+  <article class="post">
+    <a class="post-tete" href="{% url 'detail_liste' c.pk %}">
+      <span class="ident">{% if c.logo %}<img src="{{ c.logo.url }}" alt="">{% else %}{{ c.nom_liste|slice:":1" }}{% endif %}</span>
+      <span class="titre"><strong>{{ c.nom_liste }}</strong>{% if c.slogan %}<span class="sous">{{ c.slogan }}</span>{% endif %}</span>
+      {% if c.programme.statut_validation == 'valide' %}<span class="pastille pastille-ok">Programme publié</span>{% else %}<span class="pastille pastille-attente">À venir</span>{% endif %}
+    </a>
+    {% if c.programme.statut_validation == 'valide' %}
+    <div class="post-corps">
+      {% if c.programme.resume %}<p>{{ c.programme.resume }}</p>{% endif %}
+      <div class="puces">{% for a in c.programme.liste_axes|slice:":4" %}<span class="puce">{{ a }}</span>{% endfor %}</div>
+    </div>
+    {% endif %}
+    <div class="post-pied"><span>{{ c.liste_membres|length }} membre{{ c.liste_membres|length|pluralize }}</span>
+      <a class="bouton bouton-petit" href="{% url 'detail_liste' c.pk %}">Voir la liste</a></div>
+  </article>
+  {% empty %}
+  <div class="note">Aucune liste n'est publiée pour le moment. Revenez après la validation des candidatures.</div>
+  {% endfor %}
+</div>
+{% endblock %}
