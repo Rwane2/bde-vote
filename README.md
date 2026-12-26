@@ -48,7 +48,7 @@ export DB_ENGINE=postgres DB_NAME=bde_vote DB_USER=bde_vote DB_PASSWORD=... DB_H
 | Étape | Qui | Où |
 |---|---|---|
 | 1. Créer l'élection + dates | Admin | `/admin/` → Élections |
-| 2. Importer les étudiants (CSV/Excel) | Admin | `/import/` (colonnes : `matricule, nom, prenom, email, filiere`) → télécharger le CSV des identifiants (affichés **une seule fois**) |
+| 2. Importer les étudiants (CSV/Excel) | Admin | `/import/` (colonnes : `matricule, nom, prenom, email, filiere`, [modèle Excel](docs/modele-import-etudiants.xlsx)) → télécharger le CSV des identifiants (affichés **une seule fois**) |
 | 3. Créer le compte du Directeur (rôle « Directeur de campagne ») + la candidature | Admin | `/admin/` → Utilisateurs, puis Candidatures |
 | 4. Compléter la fiche (nom, slogan, logo, membres) et soumettre (elle est alors verrouillée) | Directeur | `/listes/ma-fiche/` |
 | 5. Rédiger / soumettre le programme | Directeur | `/listes/mon-programme/` |
