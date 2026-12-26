@@ -11,6 +11,7 @@ class Candidature(models.Model):
     class Statut(models.TextChoices):
         BROUILLON = "brouillon", "Brouillon"
         SOUMISE = "soumise", "Soumise à validation"
+        A_CORRIGER = "corriger", "À corriger"
         VALIDEE = "validee", "Validée"
         REFUSEE = "refusee", "Refusée"
 
@@ -24,6 +25,9 @@ class Candidature(models.Model):
         settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="candidatures",
         limit_choices_to={"role": "directeur"}, verbose_name="directeur de campagne")
     statut = models.CharField(max_length=10, choices=Statut.choices, default=Statut.BROUILLON)
+    commentaire_admin = models.TextField(
+        "commentaire de l'administrateur", blank=True,
+        help_text="Affiché au directeur quand la fiche est « À corriger ».")
 
     class Meta:
         constraints = [
@@ -32,8 +36,9 @@ class Candidature(models.Model):
         ]
 
     def modifiable(self):
+        # Verrouillée dès la soumission : l'administrateur valide exactement ce qu'il a lu.
         return (self.election.statut == Election.Statut.PREPARATION
-                and self.statut != self.Statut.VALIDEE)
+                and self.statut in (self.Statut.BROUILLON, self.Statut.A_CORRIGER))
 
     def liste_membres(self):
         return [m.strip() for m in self.membres.splitlines() if m.strip()]

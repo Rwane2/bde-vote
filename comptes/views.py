@@ -1,12 +1,15 @@
 import csv
 import io
+from datetime import timedelta
 from urllib.parse import quote
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.views import PasswordChangeView
+from django.db.models import Count, Q, Sum
 from django.shortcuts import render
 from django.urls import reverse_lazy
+from django.utils import timezone
 from django.views.decorators.cache import never_cache
 
 from campagnes.models import Candidature, Programme
@@ -16,6 +19,7 @@ from elections.utils import election_courante
 from .decorators import role_required
 from .forms import ChangerMotDePasseForm, ImportEtudiantsForm
 from .importer import importer_et_journaliser
+from .models import EchecConnexion
 from .securite import cellule_csv
 
 
@@ -55,11 +59,16 @@ def accueil(request):
         }
     elif election and request.user.role == "directeur":
         stats = {"cand": Candidature.objects.filter(directeur=request.user, election=election).first()}
+    echecs = None
+    if request.user.role == "admin":
+        echecs = EchecConnexion.objects.filter(dernier__gte=timezone.now() - timedelta(hours=24)).aggregate(
+            essais=Sum("nombre", default=0), blocages=Count("pk", filter=Q(bloque=True)),
+            admins=Count("pk", filter=Q(compte__role="admin", bloque=True)))
     listes = (election.candidatures.filter(statut=Candidature.Statut.VALIDEE)
               if election else [])
     return render(request, "accueil.html", {
         "election": election, "inscription": inscription, "etapes": etapes,
-        "stats": stats, "listes": listes})
+        "stats": stats, "listes": listes, "echecs": echecs})
 
 
 @login_required

@@ -84,3 +84,51 @@ class FichiersTests(TestCase):
     def test_fichier_inconnu(self):
         self.assertEqual(self.client.get("/media/../db.sqlite3").status_code, 404)
         self.assertEqual(self.client.get("/media/logos/x.png").status_code, 404)
+
+
+class FicheVerrouilleeTests(TestCase):
+    def setUp(self):
+        FichiersTests.setUp(self)
+        self.admin = Utilisateur.objects.create_superuser("adm", "a@t.sn", "x", matricule="A1")
+
+    def envoyer(self, slogan, soumettre=False):
+        self.client.force_login(self.d)
+        self.client.post(reverse("ma_fiche"), {
+            "nom_liste": "L", "slogan": slogan, "membres": "M", **({"soumettre": "1"} if soumettre else {})})
+        self.c.refresh_from_db()
+        return self.c.slogan, self.c.statut
+
+    def decider(self, action):
+        self.client.force_login(self.admin)
+        self.client.post(reverse("admin:campagnes_candidature_changelist"),
+                         {"action": action, "_selected_action": [self.c.pk]})
+        self.c.refresh_from_db()
+        return self.c.statut
+
+    def test_parcours_complet(self):
+        self.assertEqual(self.envoyer("v1"), ("v1", "brouillon"))
+        self.assertEqual(self.envoyer("v2", True), ("v2", "soumise"))
+        self.assertEqual(self.envoyer("pirate"), ("v2", "soumise"))
+        self.assertEqual(self.envoyer("pirate", True), ("v2", "soumise"))
+        self.assertEqual(self.decider("renvoyer_candidatures"), "corriger")
+        Candidature.objects.filter(pk=self.c.pk).update(commentaire_admin="Slogan trop long")
+        self.client.force_login(self.d)
+        self.assertContains(self.client.get(reverse("ma_fiche")), "Slogan trop long")
+        self.assertEqual(self.envoyer("v3", True), ("v3", "soumise"))
+        self.assertEqual(self.decider("valider_candidatures"), "validee")
+        self.assertEqual(self.envoyer("pirate"), ("v3", "validee"))
+
+    def test_brouillon_non_validable_et_refus_verrouille(self):
+        self.assertEqual(self.decider("valider_candidatures"), "brouillon")
+        self.envoyer("v1", True)
+        self.assertEqual(self.decider("refuser_candidatures"), "refusee")
+        self.assertEqual(self.envoyer("pirate", True), ("v1", "refusee"))
+        self.assertEqual(self.decider("renvoyer_candidatures"), "corriger")
+        self.assertEqual(self.envoyer("v2"), ("v2", "corriger"))
+
+    def test_champs_grises_apres_soumission(self):
+        self.envoyer("v1", True)
+        r = self.client.get(reverse("ma_fiche"))
+        self.assertContains(r, "soumise et verrouillée")
+        self.assertNotContains(r, 'name="soumettre"')
+        self.assertTrue(all(c.field.disabled for c in r.context["form"]))

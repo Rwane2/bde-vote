@@ -12,7 +12,7 @@ from django.utils import timezone
 
 from comptes.demo import COMPTES, comptes_ouverts, refuser_en_production
 from comptes.importer import importer_etudiants
-from comptes.models import TentativeConnexion, Utilisateur
+from comptes.models import EchecConnexion, TentativeConnexion, Utilisateur
 from comptes.securite import cellule_csv
 from elections.models import Election
 
@@ -268,3 +268,55 @@ class JournalImportTests(TestCase):
             with self.assertRaises(RuntimeError):
                 self.importer()
         self.assertEqual((Utilisateur.objects.count(), self.e.inscrits.count()), (avant, 0))
+
+
+class EchecsVisiblesTests(TestCase):
+    def setUp(self):
+        ConnexionTests.setUp(self)
+
+    def essayer(self, user, mdp="faux", n=1, **extra):
+        for _ in range(n):
+            self.client.post(reverse("login"), {"username": user, "password": mdp}, **extra)
+
+    def test_echecs_regroupes_puis_blocage(self):
+        self.essayer("E1", n=4)
+        ligne = EchecConnexion.objects.get()
+        self.assertEqual((ligne.compte, ligne.nombre, ligne.bloque, ligne.adresse), (self.u, 4, False, "127.0.0.1"))
+        self.essayer("E1", n=3)
+        ligne.refresh_from_db()
+        self.assertEqual((ligne.nombre, ligne.bloque), (7, True))
+        self.essayer("E1", REMOTE_ADDR="10.0.0.9")
+        self.assertEqual(EchecConnexion.objects.count(), 2)
+
+    def test_connexion_reussie_non_notee(self):
+        self.essayer("E1", "Bon-Mot-2026")
+        self.assertEqual(EchecConnexion.objects.count(), 0)
+
+    def test_texte_saisi_jamais_enregistre(self):
+        self.essayer("MonSecretTapeIci", "AutreSecret")
+        contenu = str(list(EchecConnexion.objects.values())) + str(list(TentativeConnexion.objects.values()))
+        self.assertNotIn("Secret", contenu)
+        self.assertIsNone(EchecConnexion.objects.get().compte)
+
+    def test_visible_par_l_admin_seulement_et_non_modifiable(self):
+        self.essayer("adm", n=5)
+        liste = reverse("admin:comptes_echecconnexion_changelist")
+        self.client.force_login(self.u)
+        self.assertEqual(self.client.get(liste).status_code, 302)
+        self.assertNotContains(self.client.get(reverse("accueil")), "Connexions ratées")
+        self.client.force_login(self.admin)
+        self.assertContains(self.client.get(liste), "127.0.0.1")
+        self.assertContains(self.client.get(reverse("accueil")), "un compte administrateur a été bloqué")
+        pk = EchecConnexion.objects.get().pk
+        for action in ("change", "delete"):
+            url = reverse(f"admin:comptes_echecconnexion_{action}", args=[pk])
+            self.assertEqual(self.client.post(url, {"post": "yes"}).status_code, 403)
+
+    def test_effacement_apres_30_jours_et_compte_supprimable(self):
+        self.essayer("E1")
+        self.client.force_login(self.admin)
+        self.client.post(reverse("admin:comptes_utilisateur_delete", args=[self.u.pk]), {"post": "yes"})
+        self.assertFalse(Utilisateur.objects.filter(username="E1").exists())
+        EchecConnexion.objects.update(dernier=timezone.now() - timedelta(days=31))
+        self.client.get(reverse("admin:comptes_echecconnexion_changelist"))
+        self.assertEqual(EchecConnexion.objects.count(), 0)

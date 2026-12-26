@@ -1,6 +1,8 @@
-// Demande une confirmation avant d'envoyer un formulaire portant data-confirmer="…"
-document.querySelectorAll("form[data-confirmer]").forEach(function (f) {
+// Demande une confirmation avant d'envoyer un formulaire, si le formulaire
+// ou le bouton utilisé porte data-confirmer="…"
+document.querySelectorAll("form").forEach(function (f) {
   f.addEventListener("submit", function (e) {
-    if (!window.confirm(f.dataset.confirmer)) e.preventDefault();
+    var question = (e.submitter && e.submitter.dataset.confirmer) || f.dataset.confirmer;
+    if (question && !window.confirm(question)) e.preventDefault();
   });
 });

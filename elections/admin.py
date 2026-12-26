@@ -22,6 +22,10 @@ def ouvrir_vote(modeladmin, request, queryset):
         if e.statut != Election.Statut.PREPARATION:
             messages.warning(request, f"« {e} » n'est plus en préparation.")
             continue
+        en_cours = Election.objects.filter(statut=Election.Statut.OUVERTE).first()
+        if en_cours:  # le site n'affiche qu'une élection : une seconde resterait invisible des électeurs
+            messages.error(request, f"« {e} » : un vote est déjà ouvert (« {en_cours} »). Clôturez-le d'abord.")
+            continue
         pretes = e.candidatures.filter(
             statut=Candidature.Statut.VALIDEE,
             programme__statut_validation=Programme.Validation.VALIDE).count()

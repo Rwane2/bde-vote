@@ -48,7 +48,7 @@ export DB_ENGINE=postgres DB_NAME=bde_vote DB_USER=bde_vote DB_PASSWORD=... DB_H
 | 1. Créer l'élection + dates | Admin | `/admin/` → Élections |
 | 2. Importer les étudiants (CSV/Excel) | Admin | `/import/` (colonnes : `matricule, nom, prenom, email, filiere`) → télécharger le CSV des identifiants (affichés **une seule fois**) |
 | 3. Créer le compte du Directeur (rôle « Directeur de campagne ») + la candidature | Admin | `/admin/` → Utilisateurs, puis Candidatures |
-| 4. Compléter la fiche (nom, slogan, logo, membres) et soumettre | Directeur | `/listes/ma-fiche/` |
+| 4. Compléter la fiche (nom, slogan, logo, membres) et soumettre (elle est alors verrouillée) | Directeur | `/listes/ma-fiche/` |
 | 5. Rédiger / soumettre le programme | Directeur | `/listes/mon-programme/` |
 | 6. Valider candidatures et programmes (ou « À corriger » + commentaire) | Admin | `/admin/` → actions de liste |
 | 7. **Ouvrir le vote** (action sur l'élection) | Admin | `/admin/` → Élections |
@@ -63,6 +63,8 @@ Statuts d'une élection : *En préparation → Vote ouvert → Vote clôturé �
 
 - **Seuls les inscrits votent** → `vote/services.py` (`InscriptionElectorale`).
 - **Un seul vote, définitif** → passage conditionnel de `a_vote` dans une transaction atomique.
+- **Un vote ouvert reste toujours affiché** → `elections/utils.py::election_courante()`. Un seul vote peut être ouvert à la fois.
+- **Seul l'administrateur** ouvre, clôture, publie et fixe la période de vote → `elections/admin.py`.
 - **Plage horaire** → `Election.vote_possible()` (statut *ouvert* **et** dates).
 - **Programme visible après validation / verrouillé une fois le vote ouvert** → `Programme.save()`, vues, admin.
 - **Vote secret** → `Bulletin` n'a **aucun** lien vers l'électeur, **aucun horodatage**, identifiant UUID aléatoire.
@@ -111,6 +113,7 @@ gunicorn bde_vote.wsgi
 | Risque | Protection | Fichier |
 |---|---|---|
 | Deviner un mot de passe | 5 essais par identifiant et par adresse, puis blocage de 15 minutes | `comptes/securite.py` |
+| Attaque inaperçue | Connexions ratées et blocages visibles dans `/admin/`, alerte sur l'accueil si un compte administrateur est bloqué. Adresse Internet conservée 30 jours, texte saisi jamais enregistré | `comptes/models.py` |
 | Mot de passe connu de l'administration | Provisoire : à changer à la première connexion | `comptes/securite.py` |
 | Ordinateur partagé | Session de 2 heures, fermée avec le navigateur | `settings.py` |
 | Script injecté dans une page | Seuls les scripts du site s'exécutent (CSP) | `comptes/securite.py` |

@@ -9,7 +9,7 @@ from django.utils import timezone
 from django.utils.crypto import salted_hmac
 
 from .demo import MOTS_DE_PASSE_PUBLICS
-from .models import TentativeConnexion
+from .models import EchecConnexion, TentativeConnexion
 
 ESSAIS_MAX = 5
 DUREE_BLOCAGE = timedelta(minutes=15)
@@ -37,16 +37,21 @@ class ConnexionLimitee(ModelBackend):
     def authenticate(self, request, username=None, password=None, **kwargs):
         if username is None or password is None:
             return None
-        cle = salted_hmac("connexion", f"{username.strip().lower()}|{adresse_ip(request)}",
+        adresse = adresse_ip(request)
+        cle = salted_hmac("connexion", f"{username.strip().lower()}|{adresse}",
                           algorithm="sha256").hexdigest()
         TentativeConnexion.objects.filter(debut__lt=timezone.now() - DUREE_BLOCAGE).delete()
         # L'essai est compté AVANT la vérification : des requêtes simultanées ne passent pas à travers.
-        if TentativeConnexion.compter(cle) > ESSAIS_MAX:
+        essais = TentativeConnexion.compter(cle)
+        if essais > ESSAIS_MAX:
+            EchecConnexion.noter(username, adresse, bloque=True)
             raise PermissionDenied
-        if not settings.DEBUG and password in MOTS_DE_PASSE_PUBLICS:
-            return None  # mots de passe de démonstration : jamais acceptés en production
-        user = super().authenticate(request, username=username, password=password, **kwargs)
-        if user is not None:
+        user = None
+        if settings.DEBUG or password not in MOTS_DE_PASSE_PUBLICS:  # mots de passe de démo : jamais en production
+            user = super().authenticate(request, username=username, password=password, **kwargs)
+        if user is None:
+            EchecConnexion.noter(username, adresse, bloque=essais >= ESSAIS_MAX)
+        else:
             TentativeConnexion.objects.filter(cle=cle).delete()
         return user
 

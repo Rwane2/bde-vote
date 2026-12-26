@@ -4,7 +4,7 @@ from django.contrib.auth.admin import UserAdmin
 from django.contrib.auth.forms import UserChangeForm, UserCreationForm
 from django.utils.text import Truncator
 
-from .models import Utilisateur
+from .models import EchecConnexion, Utilisateur
 
 
 class CreationForm(UserCreationForm):
@@ -76,6 +76,37 @@ class JournalAdmin(admin.ModelAdmin):
     @admin.display(description="détail")
     def detail_complet(self, obj):
         return obj.get_change_message()
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(EchecConnexion)
+class EchecConnexionAdmin(admin.ModelAdmin):
+    """Connexions ratées : consultables, jamais modifiables."""
+    list_display = ("dernier", "compte_vise", "role", "nombre", "bloque", "adresse")
+    list_filter = ("bloque", "compte__role", "dernier")
+    search_fields = ("compte__matricule", "compte__last_name", "adresse")
+    list_select_related = ("compte",)
+    fields = readonly_fields = ("compte_vise", "role", "nombre", "bloque", "adresse", "debut", "dernier")
+
+    @admin.display(description="compte visé", ordering="compte")
+    def compte_vise(self, obj):
+        return obj.compte or "Identifiant inconnu"
+
+    @admin.display(description="rôle", ordering="compte__role")
+    def role(self, obj):
+        return obj.compte.get_role_display() if obj.compte else "-"
+
+    def changelist_view(self, request, extra_context=None):
+        EchecConnexion.effacer_anciens()
+        return super().changelist_view(request, extra_context)
 
     def has_add_permission(self, request):
         return False
