@@ -5,6 +5,11 @@
   {% if election %}<p>{{ election.titre }}, {{ election.annee_universitaire }}</p>{% endif %}
 </div>
 
+{% if echecs.admins %}
+<div class="note note-danger"><strong>Attention :</strong> un compte administrateur a été bloqué après des mots de passe faux, dans les dernières 24 heures.
+  <a href="{% url 'admin:comptes_echecconnexion_changelist' %}">Voir les connexions ratées</a></div>
+{% endif %}
+
 {% if election %}
 {% include "partials/stories.html" %}
 
@@ -33,6 +38,7 @@
   <a class="lien-rang" href="{% url 'admin:index' %}"><span>Administration<small>Élection, listes, ouverture et clôture</small></span></a>
   <a class="lien-rang" href="{% url 'import_etudiants' %}"><span>Liste électorale<small>Importer un fichier CSV ou Excel</small></span></a>
   <a class="lien-rang" href="{% url 'participation' %}"><span>Participation<small>Votants, sans les scores</small></span></a>
+  <a class="lien-rang" href="{% url 'admin:comptes_echecconnexion_changelist' %}"><span>Connexions ratées<small>Depuis 24 heures : {{ echecs.essais }} essai{{ echecs.essais|pluralize }}, {{ echecs.blocages }} blocage{{ echecs.blocages|pluralize }}</small></span></a>
 </div>
 
 {% elif user.role == 'directeur' %}

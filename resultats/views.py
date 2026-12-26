@@ -10,7 +10,7 @@ from campagnes.models import Candidature
 from comptes.decorators import role_required
 from comptes.securite import cellule_csv
 from elections.models import Election
-from elections.utils import election_courante
+from elections.utils import election_des_resultats
 from vote.models import Bulletin
 
 
@@ -42,7 +42,7 @@ def calculer(election):
 
 @login_required
 def resultats(request):
-    election = election_courante()
+    election = election_des_resultats()
     if election is None or not peut_voir(request.user, election):
         return render(request, "message.html", {
             "titre": "Résultats indisponibles",
@@ -53,7 +53,7 @@ def resultats(request):
 
 @role_required("admin")
 def export_resultats(request):
-    election = election_courante()
+    election = election_des_resultats()
     if election is None or not peut_voir(request.user, election):
         raise PermissionDenied
     data = calculer(election)

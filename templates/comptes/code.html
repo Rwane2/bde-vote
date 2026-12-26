@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Code de sécurité | BDE-Vote{% endblock %}
+{% block content %}
+<div class="titre-grand"><h1>Code de sécurité</h1><p>Ouvrez l'application de codes sur votre téléphone et recopiez les 6 chiffres.</p></div>
+{% if erreur %}<p class="erreur" role="alert">{{ erreur }}</p>{% endif %}
+<form method="post" class="formulaire">
+  {% csrf_token %}
+  <input type="hidden" name="next" value="{{ next }}">
+  <div><label for="id_code">Code</label>
+    <input type="text" name="code" id="id_code" required autofocus autocomplete="one-time-code" autocapitalize="none" maxlength="20">
+    <div class="helptext">Téléphone perdu ? Tapez un de vos codes de secours.</div></div>
+  <button class="bouton bouton-plein" type="submit">Continuer</button>
+</form>
+<form method="post" action="{% url 'logout' %}" class="apres-form">{% csrf_token %}<button class="bouton" type="submit">Se déconnecter</button></form>
+{% endblock %}

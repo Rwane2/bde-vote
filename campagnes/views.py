@@ -48,9 +48,12 @@ def fichier_protege(request, chemin):
     if not (publie or request.user == cand.directeur or request.user.role == "admin"):
         raise Http404
     try:
-        return FileResponse(fichier.open("rb"))
+        reponse = FileResponse(fichier.open("rb"))
     except FileNotFoundError as exc:
         raise Http404 from exc
+    if fichier == cand.logo and publie:  # connexion lente : un logo publié peut être gardé 10 minutes
+        reponse["Cache-Control"] = "private, max-age=600"
+    return reponse
 
 
 @role_required("directeur")
@@ -62,6 +65,9 @@ def ma_fiche(request):
             "titre": "Aucune liste", "texte": "Aucune liste n'est rattachée à votre compte pour cette élection."})
     editable = cand.modifiable()
     form = CandidatureForm(request.POST or None, request.FILES or None, instance=cand)
+    if not editable:
+        for champ in form.fields.values():
+            champ.disabled = True
     if request.method == "POST":
         if not editable:
             messages.error(request, "La fiche n'est plus modifiable.")

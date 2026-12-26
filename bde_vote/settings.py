@@ -44,7 +44,7 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
-    "comptes.securite.MotDePasseProvisoire",
+    "comptes.securite.EtapesObligatoires",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
@@ -114,6 +114,9 @@ MEDIA_ROOT = BASE_DIR / "media"
 # Sessions courtes : les ordinateurs du campus sont partagés
 SESSION_COOKIE_AGE = 2 * 60 * 60
 SESSION_EXPIRE_AT_BROWSER_CLOSE = True
+
+# Code à 6 chiffres sur téléphone : obligatoire pour les administrateurs en production, au choix en développement
+CODE_ADMIN_OBLIGATOIRE = os.environ.get("CODE_ADMIN_OBLIGATOIRE", "0" if DEBUG else "1") == "1"
 
 # HTTPS obligatoire en production (HTTPS=0 uniquement pour un essai sur votre propre ordinateur)
 if not DEBUG and os.environ.get("HTTPS", "1") == "1":

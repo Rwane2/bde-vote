@@ -32,7 +32,12 @@ class ProgrammeInline(admin.StackedInline):
 
 @admin.action(description="Valider les candidatures")
 def valider_candidatures(modeladmin, request, queryset):
-    n = _changer(modeladmin, request, queryset.filter(election__statut=Election.Statut.PREPARATION),
+    en_preparation = queryset.filter(election__statut=Election.Statut.PREPARATION)
+    # Une fiche que le directeur peut encore modifier ne se valide pas : elle changerait après lecture.
+    en_cours = en_preparation.filter(statut__in=(Candidature.Statut.BROUILLON, Candidature.Statut.A_CORRIGER))
+    for cand in en_cours:
+        messages.warning(request, f"« {cand} » n'a pas encore été soumise par son directeur : non validée.")
+    n = _changer(modeladmin, request, en_preparation.exclude(pk__in=[c.pk for c in en_cours]),
                  "statut", Candidature.Statut.VALIDEE)
     messages.success(request, f"{n} candidature(s) validée(s).")
 
@@ -44,12 +49,19 @@ def refuser_candidatures(modeladmin, request, queryset):
     messages.success(request, f"{n} candidature(s) refusée(s).")
 
 
+@admin.action(description="Renvoyer au directeur pour correction (renseigner le commentaire avant)")
+def renvoyer_candidatures(modeladmin, request, queryset):
+    n = _changer(modeladmin, request, queryset.filter(election__statut=Election.Statut.PREPARATION),
+                 "statut", Candidature.Statut.A_CORRIGER)
+    messages.success(request, f"{n} candidature(s) renvoyée(s) pour correction.")
+
+
 @admin.register(Candidature)
 class CandidatureAdmin(admin.ModelAdmin):
     list_display = ("nom_liste", "election", "directeur", "statut")
     list_filter = ("election", "statut")
     search_fields = ("nom_liste", "directeur__last_name", "directeur__matricule")
-    actions = [valider_candidatures, refuser_candidatures]
+    actions = [valider_candidatures, renvoyer_candidatures, refuser_candidatures]
     inlines = [ProgrammeInline]
 
     # Dès l'ouverture du vote, une liste ne peut plus être renommée, retirée ni supprimée.
@@ -71,7 +83,12 @@ class CandidatureAdmin(admin.ModelAdmin):
 
 @admin.action(description="Valider les programmes")
 def valider_programmes(modeladmin, request, queryset):
-    n = _changer(modeladmin, request, queryset.filter(candidature__election__statut=Election.Statut.PREPARATION),
+    en_preparation = queryset.filter(candidature__election__statut=Election.Statut.PREPARATION)
+    en_cours = en_preparation.filter(
+        statut_validation__in=(Programme.Validation.EN_REDACTION, Programme.Validation.A_CORRIGER))
+    for prog in en_cours:
+        messages.warning(request, f"« {prog} » n'a pas encore été soumis par son directeur : non validé.")
+    n = _changer(modeladmin, request, en_preparation.exclude(pk__in=[p.pk for p in en_cours]),
                  "statut_validation", Programme.Validation.VALIDE)
     messages.success(request, f"{n} programme(s) validé(s).")
 

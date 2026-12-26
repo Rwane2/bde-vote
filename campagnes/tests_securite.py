@@ -84,3 +84,80 @@ class FichiersTests(TestCase):
     def test_fichier_inconnu(self):
         self.assertEqual(self.client.get("/media/../db.sqlite3").status_code, 404)
         self.assertEqual(self.client.get("/media/logos/x.png").status_code, 404)
+
+
+class FicheVerrouilleeTests(TestCase):
+    def setUp(self):
+        FichiersTests.setUp(self)
+        self.admin = Utilisateur.objects.create_superuser("adm", "a@t.sn", "x", matricule="A1")
+
+    def envoyer(self, slogan, soumettre=False):
+        self.client.force_login(self.d)
+        self.client.post(reverse("ma_fiche"), {
+            "nom_liste": "L", "slogan": slogan, "membres": "M", **({"soumettre": "1"} if soumettre else {})})
+        self.c.refresh_from_db()
+        return self.c.slogan, self.c.statut
+
+    def decider(self, action):
+        self.client.force_login(self.admin)
+        self.client.post(reverse("admin:campagnes_candidature_changelist"),
+                         {"action": action, "_selected_action": [self.c.pk]})
+        self.c.refresh_from_db()
+        return self.c.statut
+
+    def test_parcours_complet(self):
+        self.assertEqual(self.envoyer("v1"), ("v1", "brouillon"))
+        self.assertEqual(self.envoyer("v2", True), ("v2", "soumise"))
+        self.assertEqual(self.envoyer("pirate"), ("v2", "soumise"))
+        self.assertEqual(self.envoyer("pirate", True), ("v2", "soumise"))
+        self.assertEqual(self.decider("renvoyer_candidatures"), "corriger")
+        Candidature.objects.filter(pk=self.c.pk).update(commentaire_admin="Slogan trop long")
+        self.client.force_login(self.d)
+        self.assertContains(self.client.get(reverse("ma_fiche")), "Slogan trop long")
+        self.assertEqual(self.envoyer("v3", True), ("v3", "soumise"))
+        self.assertEqual(self.decider("valider_candidatures"), "validee")
+        self.assertEqual(self.envoyer("pirate"), ("v3", "validee"))
+
+    def test_brouillon_non_validable_et_refus_verrouille(self):
+        self.assertEqual(self.decider("valider_candidatures"), "brouillon")
+        self.envoyer("v1", True)
+        self.assertEqual(self.decider("refuser_candidatures"), "refusee")
+        self.assertEqual(self.envoyer("pirate", True), ("v1", "refusee"))
+        self.assertEqual(self.decider("renvoyer_candidatures"), "corriger")
+        self.assertEqual(self.envoyer("v2"), ("v2", "corriger"))
+
+    def test_champs_grises_apres_soumission(self):
+        self.envoyer("v1", True)
+        r = self.client.get(reverse("ma_fiche"))
+        self.assertContains(r, "soumise et verrouillée")
+        self.assertNotContains(r, 'name="soumettre"')
+        self.assertTrue(all(c.field.disabled for c in r.context["form"]))
+
+
+class ExtensionsEtProgrammesTests(TestCase):
+    def test_extensions_controlees_partout(self):
+        from django.core.exceptions import ValidationError
+
+        from campagnes.validateurs import valider_logo, valider_pdf
+        valider_logo(SimpleUploadedFile("Logo.PNG", image()))
+        valider_pdf(SimpleUploadedFile("doc.PDF", b"%PDF-1.4"))
+        for controle, nom, contenu in [(valider_logo, "logo.html", image()), (valider_pdf, "doc.html", b"%PDF-1.4"),
+                                       (valider_pdf, "doc.pdf.svg", b"%PDF-1.4")]:
+            with self.assertRaises(ValidationError, msg=nom):
+                controle(SimpleUploadedFile(nom, contenu))
+
+    def test_programme_non_soumis_non_valide(self):
+        n = timezone.now()
+        e = Election.objects.create(
+            titre="BDE", annee_universitaire="2026-2027", debut_campagne=n, fin_campagne=n + timedelta(days=1),
+            debut_vote=n + timedelta(days=2), fin_vote=n + timedelta(days=3))
+        cree = Utilisateur.objects.create_user
+        self.client.force_login(cree("A", email="a@t.sn", matricule="A", password="x", role="admin"))
+        for i, (avant, apres) in enumerate([("redaction", "redaction"), ("corriger", "corriger"), ("attente", "valide")]):
+            d = cree(f"D{i}", email=f"d{i}@t.sn", matricule=f"D{i}", password="x", role="directeur")
+            p = Programme.objects.create(statut_validation=avant, candidature=Candidature.objects.create(
+                election=e, nom_liste=f"L{i}", directeur=d))
+            self.client.post(reverse("admin:campagnes_programme_changelist"),
+                             {"action": "valider_programmes", "_selected_action": [p.pk]})
+            p.refresh_from_db()
+            self.assertEqual(p.statut_validation, apres)

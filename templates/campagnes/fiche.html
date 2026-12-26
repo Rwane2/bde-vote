@@ -1,16 +1,23 @@
 {% extends "base.html" %}
+{% load static %}
 {% block title %}Ma fiche · BDE-Vote{% endblock %}
 {% block content %}
 <div class="titre-grand"><h1>Ma fiche <span class="etat">{{ cand.get_statut_display }}</span></h1><p>Ces informations apparaissent sur la page publique de votre liste.</p></div>
-{% if not editable %}<p class="note">La fiche n'est plus modifiable : elle est validée ou le vote est ouvert.</p>{% endif %}
+{% if cand.election.statut != 'preparation' %}<p class="note">La fiche n'est plus modifiable : le vote est ouvert ou terminé.</p>
+{% elif cand.statut == 'soumise' %}<p class="note">Votre fiche est soumise et verrouillée. L'administrateur peut la valider ou vous la renvoyer pour correction.</p>
+{% elif cand.statut == 'validee' %}<p class="note">Votre fiche est validée : elle n'est plus modifiable.</p>
+{% elif cand.statut == 'refusee' %}<p class="note note-danger">Votre fiche est refusée. Contactez l'administrateur.</p>
+{% elif cand.statut == 'corriger' %}<div class="note note-danger"><strong>L'administrateur demande une correction.</strong>{% if cand.commentaire_admin %}<br>{{ cand.commentaire_admin|linebreaksbr }}{% endif %}</div>
+{% endif %}
 <form method="post" enctype="multipart/form-data" class="formulaire">
   {% csrf_token %}
   {{ form.as_div }}
   {% if editable %}
   <div class="rangee">
     <button class="bouton" type="submit">Enregistrer</button>
-    <button class="bouton bouton-plein" type="submit" name="soumettre" value="1">Enregistrer et soumettre</button>
+    <button class="bouton bouton-plein" type="submit" name="soumettre" value="1" data-confirmer="Une fois soumise, la fiche sera verrouillée. Continuer ?">Enregistrer et soumettre</button>
   </div>
   {% endif %}
 </form>
+<script src="{% static 'js/confirmer.js' %}"></script>
 {% endblock %}

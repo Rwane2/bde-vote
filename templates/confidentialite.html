@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Données personnelles | BDE-Vote{% endblock %}
+{% block content %}
+<div class="titre-grand"><h1>Vos données personnelles</h1><p>Ce que BDE-Vote enregistre, pourquoi, et qui peut le voir.</p></div>
+
+<div class="texte-long">
+<h2>Ce qui est enregistré</h2>
+<ul>
+  <li><strong>Votre compte :</strong> matricule, nom, prénom, e-mail et filière. Ils servent à établir la liste électorale.</li>
+  <li><strong>Votre participation :</strong> le fait que vous avez voté ou non, pour empêcher un double vote.</li>
+  <li><strong>Votre connexion :</strong> la date de votre dernière connexion. En cas de mots de passe faux, l'adresse Internet utilisée est gardée 30 jours pour repérer les attaques.</li>
+  <li><strong>Pour les directeurs de campagne :</strong> la fiche et le programme de la liste, ainsi que les noms de ses membres.</li>
+</ul>
+
+<h2>Votre vote est secret</h2>
+<p>Votre bulletin est enregistré sans votre nom, sans date et sans aucun lien vers votre compte.</p>
+
+<h2>Qui voit quoi</h2>
+<ul>
+  <li><strong>Les administrateurs</strong> voient les comptes et qui a voté, jamais pour qui.</li>
+  <li><strong>Les personnes connectées</strong> voient les listes validées : nom, équipe, directeur et programme.</li>
+</ul>
+
+<h2>Combien de temps</h2>
+<p>Une fois les résultats publiés, l'administration peut effacer votre identité de votre compte. Le nombre de votants est conservé. Le journal des actions d'administration, qui sert de preuve en cas de contestation, garde les matricules et les noms concernés.</p>
+
+<h2>Cookies</h2>
+<p>Le site n'utilise que les cookies nécessaires à son fonctionnement. Il n'y a ni publicité ni mesure d'audience.</p>
+
+<h2>Consulter, corriger ou effacer vos données</h2>
+<p>Écrivez à <a href="mailto:{{ ECOLE.email }}">{{ ECOLE.email }}</a>.</p>
+</div>
+{% endblock %}

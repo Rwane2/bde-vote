@@ -4,6 +4,7 @@ from django.core.exceptions import ValidationError
 LOGO_MAX = 2 * 1024 * 1024
 PDF_MAX = 10 * 1024 * 1024
 PIXELS_MAX = 4000
+EXTENSIONS_LOGO = (".png", ".jpg", ".jpeg", ".webp")
 
 
 def _nouveau(fichier):
@@ -16,6 +17,8 @@ def valider_logo(fichier):
         return
     if fichier.size > LOGO_MAX:
         raise ValidationError("Le logo dépasse 2 Mo.")
+    if not fichier.name.lower().endswith(EXTENSIONS_LOGO):
+        raise ValidationError("Le nom du logo doit finir par .png, .jpg, .jpeg ou .webp.")
     from PIL import Image
     try:
         fichier.seek(0)
@@ -34,6 +37,8 @@ def valider_pdf(fichier):
         return
     if fichier.size > PDF_MAX:
         raise ValidationError("Le document dépasse 10 Mo.")
+    if not fichier.name.lower().endswith(".pdf"):
+        raise ValidationError("Le nom du document doit finir par .pdf.")
     fichier.seek(0)
     debut = fichier.read(5)
     fichier.seek(0)

@@ -310,3 +310,11 @@ a:hover{color:var(--turquoise)}
 .duo img{display:block;width:100%;height:auto;border-radius:var(--r)}
 .duo h2{margin-bottom:.6rem}
 @media (min-width:900px){.duo{grid-template-columns:1.1fr 1fr;gap:3.5rem}}
+
+/* ---------- Code de sécurité et textes ---------- */
+.apres-form{margin-top:1.2rem}
+.etapes-code{padding-left:1.3rem;margin:0 0 1rem;display:grid;gap:.8rem}
+.qr{display:block;width:15rem;max-width:100%;height:auto;margin:.8rem 0;background:#fff}
+.etapes-code code,.codes-secours code{font-family:var(--mono);color:var(--petrole);font-size:1.05rem;overflow-wrap:anywhere}
+.codes-secours{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(9rem,1fr));gap:.8rem}
+.texte-long h2{margin-top:1.8rem}

@@ -12,6 +12,14 @@
   {% if user.filiere %}<div class="rang"><span>Filière</span><span class="rang-valeur">{{ user.filiere }}</span></div>{% endif %}
 </div>
 <p style="margin-top:1.4rem"><a class="bouton" href="{% url 'changer_mdp' %}">Changer mon mot de passe</a></p>
+{% if user.role == 'admin' %}
+<div class="note" style="margin-top:1.4rem">
+  {% if code_actif %}<strong>Code à 6 chiffres activé.</strong> Codes de secours restants : {{ codes_restants }}.
+  {% else %}<strong>Protégez ce compte.</strong> Avec un code sur votre téléphone, un mot de passe volé ne suffit plus.
+  <br><a class="bouton bouton-petit" style="margin-top:.8rem" href="{% url 'activer_code' %}">Activer le code à 6 chiffres</a>{% endif %}
+</div>
+{% endif %}
+<p style="margin-top:1.4rem"><a href="{% url 'confidentialite' %}">Mes données personnelles</a></p>
 <form method="post" action="{% url 'logout' %}" style="margin-top:1.4rem">
   {% csrf_token %}
   <div class="groupe"><button type="submit" class="rang deconnexion">Se déconnecter</button></div>
