@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Changer mon mot de passe | BDE-Vote{% endblock %}
+{% block content %}
+<div class="titre-grand"><h1>Changer mon mot de passe</h1></div>
+{% if user.doit_changer_mdp %}<div class="note">Votre mot de passe actuel est provisoire. Choisissez le vôtre pour continuer : vous serez la seule personne à le connaître.</div>{% endif %}
+<form method="post" class="formulaire">
+  {% csrf_token %}
+  {{ form.as_div }}
+  <button class="bouton bouton-plein" type="submit">Enregistrer le mot de passe</button>
+</form>
+{% endblock %}

@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Ma fiche · BDE-Vote{% endblock %}
+{% block content %}
+<div class="titre-grand"><h1>Ma fiche <span class="etat">{{ cand.get_statut_display }}</span></h1><p>Ces informations apparaissent sur la page publique de votre liste.</p></div>
+{% if not editable %}<p class="note">La fiche n'est plus modifiable : elle est validée ou le vote est ouvert.</p>{% endif %}
+<form method="post" enctype="multipart/form-data" class="formulaire">
+  {% csrf_token %}
+  {{ form.as_div }}
+  {% if editable %}
+  <div class="rangee">
+    <button class="bouton" type="submit">Enregistrer</button>
+    <button class="bouton bouton-plein" type="submit" name="soumettre" value="1">Enregistrer et soumettre</button>
+  </div>
+  {% endif %}
+</form>
+{% endblock %}

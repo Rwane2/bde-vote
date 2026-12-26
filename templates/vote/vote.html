@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Voter | BDE-Vote{% endblock %}
+{% block content %}
+<div class="titre-grand"><h1>Voter</h1><p>{{ election.titre }}. Choisissez une seule option.</p></div>
+{% if erreur %}<p class="erreur" role="alert">{{ erreur }}</p>{% endif %}
+<form method="post" data-confirmer="Votre vote est définitif. Confirmer ?">
+  {% csrf_token %}
+  <div class="groupe">
+    {% for c in candidatures %}
+    <label class="choix">
+      <input class="choix-input" type="radio" name="choix" value="{{ c.pk }}" required>
+      <span class="ident">{% if c.logo %}<img src="{{ c.logo.url }}" alt="">{% else %}{{ c.nom_liste|slice:":1" }}{% endif %}</span>
+      <span class="choix-texte">
+        <strong>{{ c.nom_liste }}</strong>
+        {% if c.slogan %}<small>{{ c.slogan }}</small>{% endif %}
+        <a class="choix-lien" href="{% url 'detail_liste' c.pk %}" target="_blank" rel="noopener">Lire le programme</a>
+      </span>
+      <span class="radio" aria-hidden="true"></span>
+    </label>
+    {% endfor %}
+  </div>
+  <div class="groupe">
+    <label class="choix choix-blanc">
+      <input class="choix-input" type="radio" name="choix" value="blanc" required>
+      <span class="ident" aria-hidden="true">–</span>
+      <span class="choix-texte"><strong>Vote blanc</strong><small>Je ne choisis aucune liste.</small></span>
+      <span class="radio" aria-hidden="true"></span>
+    </label>
+  </div>
+  <div class="barre-vote">
+    <button class="bouton bouton-plein bouton-large" type="submit">Valider mon vote</button>
+    <p class="secret">Votre vote est définitif. Le système ne garde aucun lien entre vous et votre choix.</p>
+  </div>
+</form>
+<script src="{% static 'js/confirmer.js' %}"></script>
+{% endblock %}

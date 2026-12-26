@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="titre-grand">
+  <h1>Bonjour, {{ user.first_name|default:user.username }}</h1>
+  {% if election %}<p>{{ election.titre }}, {{ election.annee_universitaire }}</p>{% endif %}
+</div>
+
+{% if election %}
+{% include "partials/stories.html" %}
+
+<section class="carte scrutin-carte" aria-label="État du scrutin">
+  <h2>Où en est le scrutin</h2>
+  <div class="trace">
+    <svg viewBox="0 0 400 72" preserveAspectRatio="none" aria-hidden="true"><path vector-effect="non-scaling-stroke" d="M50 56L150 25.6L250 41.6L350 14.4"/></svg>
+    <ol>
+      {% for e in etapes %}<li class="etape-{{ e.etat }}"{% if e.etat == 'current' %} aria-current="step"{% endif %}>{{ e.label }}</li>{% endfor %}
+    </ol>
+  </div>
+  <div class="groupe groupe-blanc">
+    <div class="rang"><span>Campagne</span><span class="rang-valeur">{{ election.debut_campagne|date:"j M" }} au {{ election.fin_campagne|date:"j M" }}</span></div>
+    <div class="rang"><span>Vote</span><span class="rang-valeur">{{ election.debut_vote|date:"j M, H\hi" }} au {{ election.fin_vote|date:"j M, H\hi" }}</span></div>
+  </div>
+</section>
+
+{% if user.role == 'admin' and stats %}
+<div class="widgets">
+  <div class="widget"><small>Inscrits</small><b>{{ stats.inscrits }}</b></div>
+  <div class="widget widget-vert"><small>Ont voté ({{ stats.taux }} %)</small><b>{{ stats.votants }}</b></div>
+  <div class="widget widget-bleu"><small>Listes validées</small><b>{{ stats.listes_validees }}<small> / {{ stats.listes_total }}</small></b></div>
+  <div class="widget widget-violet"><small>Programmes validés</small><b>{{ stats.programmes_valides }}<small> / {{ stats.listes_total }}</small></b></div>
+</div>
+<div class="groupe liens">
+  <a class="lien-rang" href="{% url 'admin:index' %}"><span>Administration<small>Élection, listes, ouverture et clôture</small></span></a>
+  <a class="lien-rang" href="{% url 'import_etudiants' %}"><span>Liste électorale<small>Importer un fichier CSV ou Excel</small></span></a>
+  <a class="lien-rang" href="{% url 'participation' %}"><span>Participation<small>Votants, sans les scores</small></span></a>
+</div>
+
+{% elif user.role == 'directeur' %}
+{% if stats.cand %}
+<div class="widgets">
+  <div class="widget widget-double"><small>Ma liste</small><b class="mot">{{ stats.cand.nom_liste }}</b></div>
+  <div class="widget widget-bleu"><small>Fiche</small><b class="mot">{{ stats.cand.get_statut_display }}</b></div>
+  <div class="widget widget-violet"><small>Programme</small><b class="mot">{{ stats.cand.programme.get_statut_validation_display|default:"Non commencé" }}</b></div>
+</div>
+{% endif %}
+<div class="groupe liens">
+  <a class="lien-rang" href="{% url 'ma_fiche' %}"><span>Ma fiche<small>Nom, slogan, logo, membres</small></span></a>
+  <a class="lien-rang" href="{% url 'mon_programme' %}"><span>Mon programme<small>À envoyer pour validation</small></span></a>
+  <a class="lien-rang" href="{% url 'resultats' %}"><span>Résultats<small>Visibles après publication</small></span></a>
+</div>
+
+{% elif user.role == 'etudiant' %}
+  {% if not inscription %}
+  <div class="note note-danger">Vous n'êtes pas sur la liste électorale. Rapprochez-vous de l'administration.</div>
+  {% elif inscription.a_vote %}
+  <div class="carte centre">
+    <h2 class="ok">Votre vote est enregistré</h2>
+    <p class="discret">Les résultats seront publiés après la clôture.</p>
+    <a class="bouton" href="{% url 'liste_listes' %}">Voir les listes</a>
+  </div>
+  {% elif election.vote_possible %}
+  <div class="action-fort sur-fonce">
+    <h2>Le vote est ouvert</h2>
+    <p>Il ferme le {{ election.fin_vote|date:"j F à H\hi" }}.</p>
+    <div class="rangee">
+      <a class="bouton bouton-jaune bouton-grand" href="{% url 'voter' %}">Voter maintenant</a>
+      <a class="bouton bouton-contour bouton-grand" href="{% url 'liste_listes' %}">Lire les programmes</a>
+    </div>
+  </div>
+  {% else %}
+  <div class="carte">
+    <h2>Le vote n'est pas ouvert</h2>
+    <p class="discret">En attendant, lisez les programmes des listes.</p>
+    <a class="bouton" href="{% url 'liste_listes' %}">Voir les listes</a>
+  </div>
+  {% endif %}
+{% endif %}
+
+{% else %}
+<div class="note">Aucune élection n'a encore été créée.
+  {% if user.role == 'admin' %}<a href="{% url 'admin:elections_election_add' %}">Créer une élection</a>.{% endif %}</div>
+{% endif %}
+{% endblock %}

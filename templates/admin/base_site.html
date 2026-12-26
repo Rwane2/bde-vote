@@ -1,0 +1,13 @@
+{% extends "admin/base_site.html" %}
+{# Couleurs du DIT dans l'administration Django #}
+{% block extrastyle %}{{ block.super }}
+<style>
+  :root,html[data-theme="light"],html[data-theme="dark"]{
+    --primary:#004455; --secondary:#004455; --accent:#FCC024; --primary-fg:#fff;
+    --header-bg:#004455; --header-color:#fff; --header-branding-color:#fff; --header-link-color:#fff;
+    --breadcrumbs-bg:#008080; --breadcrumbs-fg:#fff; --breadcrumbs-link-fg:#fff;
+    --button-bg:#00667A; --button-hover-bg:#004455; --default-button-bg:#004455; --default-button-hover-bg:#003341;
+    --font-family-primary:"Open Sans","Segoe UI",Arial,sans-serif;
+  }
+</style>
+{% endblock %}

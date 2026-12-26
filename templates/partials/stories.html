@@ -1,0 +1,10 @@
+{% if listes %}
+<div class="stories" role="list" aria-label="Listes candidates">
+  {% for c in listes %}
+  <a class="story" role="listitem" href="{% url 'detail_liste' c.pk %}">
+    <span class="ident">{% if c.logo %}<img src="{{ c.logo.url }}" alt="">{% else %}{{ c.nom_liste|slice:":1" }}{% endif %}</span>
+    <span class="story-nom">{{ c.nom_liste }}</span>
+  </a>
+  {% endfor %}
+</div>
+{% endif %}

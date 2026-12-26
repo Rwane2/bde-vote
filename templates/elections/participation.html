@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Participation | BDE-Vote{% endblock %}
+{% block content %}
+<div class="titre-grand"><h1>Participation</h1>{% if election %}<p>{{ election.titre }}, {{ election.get_statut_display|lower }}.</p>{% endif %}</div>
+{% if election %}
+<div class="carte participation">
+  <div class="donut" style="--p:{{ taux|stringformat:".1f" }}"><span><b>{{ taux }} %</b>ont voté</span></div>
+  <div><div class="gros-chiffre">{{ votants }} <span>sur {{ inscrits }} inscrit{{ inscrits|pluralize }}</span></div>
+    <p class="discret">Seule la participation est visible ici. Les scores restent masqués jusqu'à la clôture.</p></div>
+</div>
+{% else %}<div class="note">Aucune élection pour le moment.</div>{% endif %}
+{% endblock %}

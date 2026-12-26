@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}BDE-Vote : l'élection du Bureau des Étudiants, en ligne{% endblock %}
+{% block main %}
+<main>
+<section class="hero sur-fonce" style="--photo:url('{{ ECOLE.photo_connexion }}')">
+  <div class="page-large">
+    <div class="panneau">
+      <h1>L'élection du Bureau des Étudiants</h1>
+      <p>Lisez les programmes des listes et votez en ligne, depuis votre téléphone ou votre ordinateur. Votre vote reste <strong>secret</strong>.</p>
+      <a class="bouton bouton-jaune bouton-grand" href="{% url 'login' %}">Se connecter</a>
+    </div>
+    <div class="terminal"><span>&gt;Un étudiant, une voix !</span></div>
+  </div>
+</section>
+
+<section class="section" id="deroule">
+  <div class="page-large">
+    <h2>Comment se déroule l'élection ?</h2>
+    <ol class="bandes">
+      <li class="bande"><h3>Préparation</h3><p>L'administration fixe les dates et la liste des électeurs.</p></li>
+      <li class="bande bande-vert"><h3>Campagne</h3><p>Les listes présentent leur équipe et leur programme.</p></li>
+      <li class="bande bande-bleu"><h3>Vote</h3><p>Chaque étudiant inscrit vote une seule fois, en secret.</p></li>
+      <li class="bande bande-violet"><h3>Résultats</h3><p>Ils sont publiés après la clôture du vote.</p></li>
+    </ol>
+  </div>
+</section>
+
+<section class="section section-petrole sur-fonce" id="bde">
+  <div class="page-large">
+    <h2>La vie du BDE</h2>
+    <div class="actus">
+      {% for g in ECOLE.galerie %}
+      <article class="actu"><img src="{{ g.url }}" alt="" loading="lazy"><h3>{{ g.titre }}</h3><p>{{ g.texte }}</p></article>
+      {% endfor %}
+    </div>
+    <a class="bouton bouton-contour" href="{{ ECOLE.page_bde }}" target="_blank" rel="noopener">Découvrir le BDE</a>
+  </div>
+</section>
+
+<section class="section">
+  <div class="page-large duo">
+    <img src="{{ ECOLE.photo_accueil }}" alt="Des étudiants du DIT autour d'un ordinateur" width="1100" height="619" loading="lazy">
+    <div>
+      <h2>Prêt à voter ?</h2>
+      <p>Il vous faut votre matricule et le mot de passe remis par l'administration.</p>
+      <a class="bouton bouton-plein bouton-grand" href="{% url 'login' %}">Se connecter</a>
+    </div>
+  </div>
+</section>
+</main>
+{% endblock %}
