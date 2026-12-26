@@ -57,6 +57,15 @@ class ElectionTests(TestCase):
         self.client.post(reverse("voter"), {"choix": self.e1.candidatures.get().pk})
         self.assertEqual(Bulletin.objects.get().election, self.e1)
 
+    def test_pas_de_suppression_depuis_le_menu(self):
+        self.client.force_login(self.admin)
+        page = self.client.get(reverse("admin:elections_election_changelist"))
+        self.assertContains(page, 'value="ouvrir_vote"')
+        self.assertNotContains(page, 'value="delete_selected"')
+        self.client.post(reverse("admin:elections_election_changelist"),
+                         {"action": "delete_selected", "_selected_action": [self.e1.pk], "post": "yes"})
+        self.assertTrue(Election.objects.filter(pk=self.e1.pk).exists())
+
     def test_un_seul_vote_ouvert_a_la_fois(self):
         self.client.force_login(self.admin)
         self.assertEqual(sorted(self.action("ouvrir_vote", self.e1, self.e2)), sorted([OUVERTE, PREPARATION]))

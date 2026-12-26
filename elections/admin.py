@@ -62,6 +62,12 @@ class ElectionAdmin(admin.ModelAdmin):
     list_filter = ("statut", "annee_universitaire")
     actions = [ouvrir_vote, cloturer_vote, publier_resultats]
 
+    def get_actions(self, request):
+        # « Supprimer » était voisin de « Ouvrir le vote » : une erreur de clic effaçait l'élection et ses listes.
+        actions = super().get_actions(request)
+        actions.pop("delete_selected", None)
+        return actions
+
     def get_readonly_fields(self, request, obj=None):
         # Le statut ne change que par les actions ci-dessus. Une fois le vote ouvert, seule la date
         # de fin reste modifiable ; après la clôture, plus rien ne l'est.
