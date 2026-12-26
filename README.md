@@ -5,6 +5,8 @@ Python 3.12 · Django 5.2 · Bootstrap 5 · SQLite (dev) / PostgreSQL / MySQL
 
 ## 1. Installation
 
+**Nouveau dans l'équipe ?** Suivez le [guide pas à pas (PDF, 2 pages)](docs/guide-collegues.pdf) : récupérer le projet, le lancer, proposer une modification.
+
 **Windows (PowerShell)** :
 ```powershell
 python -m venv .venv
