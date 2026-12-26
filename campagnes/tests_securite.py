@@ -132,3 +132,32 @@ class FicheVerrouilleeTests(TestCase):
         self.assertContains(r, "soumise et verrouillée")
         self.assertNotContains(r, 'name="soumettre"')
         self.assertTrue(all(c.field.disabled for c in r.context["form"]))
+
+
+class ExtensionsEtProgrammesTests(TestCase):
+    def test_extensions_controlees_partout(self):
+        from django.core.exceptions import ValidationError
+
+        from campagnes.validateurs import valider_logo, valider_pdf
+        valider_logo(SimpleUploadedFile("Logo.PNG", image()))
+        valider_pdf(SimpleUploadedFile("doc.PDF", b"%PDF-1.4"))
+        for controle, nom, contenu in [(valider_logo, "logo.html", image()), (valider_pdf, "doc.html", b"%PDF-1.4"),
+                                       (valider_pdf, "doc.pdf.svg", b"%PDF-1.4")]:
+            with self.assertRaises(ValidationError, msg=nom):
+                controle(SimpleUploadedFile(nom, contenu))
+
+    def test_programme_non_soumis_non_valide(self):
+        n = timezone.now()
+        e = Election.objects.create(
+            titre="BDE", annee_universitaire="2026-2027", debut_campagne=n, fin_campagne=n + timedelta(days=1),
+            debut_vote=n + timedelta(days=2), fin_vote=n + timedelta(days=3))
+        cree = Utilisateur.objects.create_user
+        self.client.force_login(cree("A", email="a@t.sn", matricule="A", password="x", role="admin"))
+        for i, (avant, apres) in enumerate([("redaction", "redaction"), ("corriger", "corriger"), ("attente", "valide")]):
+            d = cree(f"D{i}", email=f"d{i}@t.sn", matricule=f"D{i}", password="x", role="directeur")
+            p = Programme.objects.create(statut_validation=avant, candidature=Candidature.objects.create(
+                election=e, nom_liste=f"L{i}", directeur=d))
+            self.client.post(reverse("admin:campagnes_programme_changelist"),
+                             {"action": "valider_programmes", "_selected_action": [p.pk]})
+            p.refresh_from_db()
+            self.assertEqual(p.statut_validation, apres)

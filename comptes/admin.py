@@ -1,10 +1,15 @@
-from django.contrib import admin
+from django.contrib import admin, messages
 from django.contrib.admin.models import LogEntry
 from django.contrib.auth.admin import UserAdmin
 from django.contrib.auth.forms import UserChangeForm, UserCreationForm
+from django.db import transaction
+from django.db.models import Exists, OuterRef
+from django.template.response import TemplateResponse
 from django.utils.text import Truncator
 
-from .models import EchecConnexion, Utilisateur
+from elections.models import Election, InscriptionElectorale
+
+from .models import CodeAdministrateur, EchecConnexion, Utilisateur
 
 
 class CreationForm(UserCreationForm):
@@ -17,6 +22,46 @@ class ModificationForm(UserChangeForm):
     class Meta(UserChangeForm.Meta):
         model = Utilisateur
         fields = "__all__"
+
+
+@admin.action(description="Effacer le code à 6 chiffres (téléphone perdu)")
+def effacer_code(modeladmin, request, queryset):
+    n = 0
+    for code in CodeAdministrateur.objects.filter(user__in=queryset).select_related("user"):
+        modeladmin.log_change(request, code.user, "Code à 6 chiffres effacé.")
+        code.delete()
+        n += 1
+    messages.success(request, f"{n} code(s) effacé(s). La personne devra relier son nouveau téléphone.")
+
+
+def anonymisables(queryset):
+    """Étudiants dont toutes les élections sont publiées, pas encore anonymisés."""
+    inscriptions = InscriptionElectorale.objects.filter(electeur=OuterRef("pk"))
+    return (queryset.filter(role=Utilisateur.Role.ETUDIANT)
+            .filter(Exists(inscriptions))
+            .exclude(Exists(inscriptions.exclude(election__statut=Election.Statut.PUBLIEE)))
+            .exclude(email__endswith="@anonyme.invalid"))
+
+
+@admin.action(description="Effacer l'identité (après publication des résultats)")
+def anonymiser(modeladmin, request, queryset):
+    total, comptes = queryset.count(), anonymisables(queryset)
+    n = comptes.count()
+    if not n:
+        messages.error(request, "Aucun compte concerné : il faut des étudiants inscrits dont toutes les élections "
+                                "ont leurs résultats publiés.")
+        return None
+    if "confirmer" not in request.POST:  # action définitive : une page demande confirmation
+        return TemplateResponse(request, "admin/anonymiser.html", {
+            **modeladmin.admin_site.each_context(request), "title": "Effacer l'identité", "opts": modeladmin.model._meta,
+            "n": n, "ignores": total - n, "choisis": request.POST.getlist("_selected_action"),
+            "tous": request.POST.get("select_across", "0")})
+    with transaction.atomic():
+        for compte in comptes:
+            compte.anonymiser()
+            modeladmin.log_change(request, compte, "Identité effacée.")
+    messages.success(request, f"Identité effacée pour {n} compte(s).")
+    return None
 
 
 @admin.register(Utilisateur)
@@ -40,6 +85,7 @@ class UtilisateurAdmin(UserAdmin):
     list_display = ("matricule", "last_name", "first_name", "email", "filiere", "role")
     list_filter = ("role", "filiere")
     search_fields = ("matricule", "last_name", "first_name", "email")
+    actions = [effacer_code, anonymiser]
 
     def get_readonly_fields(self, request, obj=None):
         champs = ["is_staff", "is_superuser", "last_login", "date_joined"]

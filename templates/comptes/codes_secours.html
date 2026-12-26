@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block title %}Codes de secours | BDE-Vote{% endblock %}
+{% block content %}
+<div class="titre-grand"><h1>Vos codes de secours</h1></div>
+<div class="note note-danger"><strong>Écrivez-les sur papier maintenant.</strong> Ils ne seront plus jamais affichés. Chacun remplace votre téléphone une seule fois.</div>
+<div class="carte"><ul class="codes-secours">{% for c in codes %}<li><code>{{ c }}</code></li>{% endfor %}</ul></div>
+<p class="apres-form"><a class="bouton bouton-plein" href="{% url 'accueil' %}">J'ai noté mes codes</a></p>
+{% endblock %}

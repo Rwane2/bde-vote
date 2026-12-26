@@ -48,9 +48,12 @@ def fichier_protege(request, chemin):
     if not (publie or request.user == cand.directeur or request.user.role == "admin"):
         raise Http404
     try:
-        return FileResponse(fichier.open("rb"))
+        reponse = FileResponse(fichier.open("rb"))
     except FileNotFoundError as exc:
         raise Http404 from exc
+    if fichier == cand.logo and publie:  # connexion lente : un logo publié peut être gardé 10 minutes
+        reponse["Cache-Control"] = "private, max-age=600"
+    return reponse
 
 
 @role_required("directeur")

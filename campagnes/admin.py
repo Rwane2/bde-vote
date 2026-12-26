@@ -83,7 +83,12 @@ class CandidatureAdmin(admin.ModelAdmin):
 
 @admin.action(description="Valider les programmes")
 def valider_programmes(modeladmin, request, queryset):
-    n = _changer(modeladmin, request, queryset.filter(candidature__election__statut=Election.Statut.PREPARATION),
+    en_preparation = queryset.filter(candidature__election__statut=Election.Statut.PREPARATION)
+    en_cours = en_preparation.filter(
+        statut_validation__in=(Programme.Validation.EN_REDACTION, Programme.Validation.A_CORRIGER))
+    for prog in en_cours:
+        messages.warning(request, f"« {prog} » n'a pas encore été soumis par son directeur : non validé.")
+    n = _changer(modeladmin, request, en_preparation.exclude(pk__in=[p.pk for p in en_cours]),
                  "statut_validation", Programme.Validation.VALIDE)
     messages.success(request, f"{n} programme(s) validé(s).")
 

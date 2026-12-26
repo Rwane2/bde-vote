@@ -7,14 +7,14 @@ Python 3.12 · Django 5.2 · Bootstrap 5 · SQLite (dev) / PostgreSQL / MySQL
 
 **Windows (PowerShell)** :
 ```powershell
-python -m venv venv
-venv\Scripts\Activate.ps1
+python -m venv .venv
+.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 python manage.py migrate
 python manage.py seed_demo          # données de test (ou : createsuperuser)
 python manage.py runserver 8123
 ```
-**Linux / Mac** : `source venv/bin/activate` à la place de `venv\Scripts\Activate.ps1`.
+**Linux / Mac** : `source .venv/bin/activate` à la place de `.venv\Scripts\Activate.ps1`.
 
 Le site tourne sur http://127.0.0.1:8123/ — connexion avec le **matricule** + mot de passe.
 
@@ -105,8 +105,15 @@ gunicorn bde_vote.wsgi
   Sans Nginx, laisser `NB_PROXYS=0`.
 - **Ne pas servir `/media/` directement par Nginx** : Django vérifie les droits avant d'envoyer un fichier.
 - **Partir d'une base vide.** Le serveur refuse de démarrer si un compte de démonstration accepte encore son mot de passe public, et ces mots de passe ne permettent jamais de se connecter en production.
-- **Sauvegardes** : copier la base chaque jour, dans un endroit protégé. Elle contient des données personnelles.
-- **Mises à jour** : `pip install -U -r requirements.txt` puis `python manage.py test`, régulièrement.
+- **Code à 6 chiffres** : à sa première connexion, chaque administrateur relie son téléphone et note ses codes de secours.
+- **Sauvegardes** : copier la base et le dossier `media/` juste avant l'ouverture du vote et juste après la clôture,
+  dans un endroit protégé. **Ne pas copier pendant le vote** : comparer deux copies peut révéler le choix d'un électeur.
+  Vérifier au moins une fois qu'une copie s'ouvre. Supprimer les copies devenues inutiles.
+- **Mises à jour** : chaque mois et avant chaque élection, jamais pendant un vote. `pip install pip-audit` puis
+  `pip-audit -r requirements.txt` signale les failles connues ; changer le numéro de version dans `requirements.txt`,
+  puis `pip install -r requirements.txt` et `python manage.py test`.
+  À surveiller : Pillow 13.0.0 a une faille connue (CVE-2026-137940) dans une fonction que l'application n'utilise pas ;
+  passer à la version 13.1.0 dès sa sortie.
 
 ## 7 bis. Protections en place
 
@@ -114,13 +121,15 @@ gunicorn bde_vote.wsgi
 |---|---|---|
 | Deviner un mot de passe | 5 essais par identifiant et par adresse, puis blocage de 15 minutes | `comptes/securite.py` |
 | Attaque inaperçue | Connexions ratées et blocages visibles dans `/admin/`, alerte sur l'accueil si un compte administrateur est bloqué. Adresse Internet conservée 30 jours, texte saisi jamais enregistré | `comptes/models.py` |
+| Mot de passe d'un administrateur volé | Code à 6 chiffres sur téléphone, à usage unique, avec 8 codes de secours. Obligatoire en production, activable depuis « Mon compte » en développement | `comptes/double_facteur.py` |
 | Mot de passe connu de l'administration | Provisoire : à changer à la première connexion | `comptes/securite.py` |
-| Ordinateur partagé | Session de 2 heures, fermée avec le navigateur | `settings.py` |
+| Ordinateur partagé | Session de 2 heures, fermée avec le navigateur, qui ne garde pas de copie des pages | `settings.py`, `comptes/securite.py` |
 | Script injecté dans une page | Seuls les scripts du site s'exécutent (CSP) | `comptes/securite.py` |
-| Fichier piégé | Vrai PDF (10 Mo), vraie image PNG/JPG/WEBP (2 Mo) | `campagnes/validateurs.py` |
+| Fichier piégé | Vrai PDF (10 Mo), vraie image PNG/JPG/WEBP (2 Mo), extension contrôlée | `campagnes/validateurs.py` |
 | Programme lu avant validation | Fichiers servis après vérification des droits | `campagnes/views.py` |
 | Triche par l'administration | Listes et électeurs figés dès l'ouverture, seule la date de fin est modifiable | `*/admin.py` |
 | Action contestée | Journal des actions en lecture seule, imports d'électeurs compris (`/admin/` → Entrées d'historique) | `comptes/admin.py` |
+| Données personnelles gardées sans fin | Page `/confidentialite/`, et action « Effacer l'identité » une fois les résultats publiés (la participation est conservée) | `comptes/admin.py` |
 | Ordre d'arrivée des bulletins | Supprimé de la base SQLite | `vote/migrations/0002` |
 
 **Limites à connaître**
@@ -129,13 +138,23 @@ gunicorn bde_vote.wsgi
 - PostgreSQL et MySQL gardent des informations internes sur l'ordre des écritures. SQLite est préférable pour le secret du vote.
 - Ne pas modifier la structure de `Bulletin` sans refaire l'opération de `vote/migrations/0002` (un test le vérifie).
 
+## 7 ter. Téléphone d'un administrateur perdu
+
+1. Utiliser un des codes de secours à la place du code à 6 chiffres.
+2. Sinon, un autre administrateur : `/admin/` → Utilisateurs → cocher la personne → « Effacer le code à 6 chiffres ».
+3. Sinon, sur le serveur : `python manage.py reinitialiser_code IDENTIFIANT`.
+
+La personne relie ensuite son nouveau téléphone.
+
 ## 8. Points d'attention
 
+- Données personnelles : faire valider par l'école la durée de conservation, l'adresse de contact et les démarches auprès
+  de la CDP (Commission de protection des données personnelles du Sénégal) avant d'importer de vrais étudiants.
 - Ne jamais ajouter de journalisation qui associe un électeur à son choix (logs, signaux, horodatage sur `Bulletin`).
 - Pour retirer un administrateur : changer son rôle suffit, tous ses droits disparaissent aussitôt.
 - L'import crée un hash de mot de passe par étudiant : compter quelques secondes pour ~100 comptes.
 
 ## 9. Pistes d'amélioration
 
-Réinitialisation de mot de passe par e-mail, journal d'audit des actions admin, double validation de la clôture,
+Réinitialisation de mot de passe par e-mail, double validation de la clôture,
 participation par filière, envoi des identifiants par e-mail.

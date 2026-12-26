@@ -33,6 +33,17 @@ class Utilisateur(AbstractUser):
             kwargs["update_fields"] = {*champs, "is_staff", "is_superuser"}
         super().save(*args, **kwargs)
 
+    def anonymiser(self):
+        """Efface l'identité et ferme le compte. L'inscription reste : la participation est inchangée."""
+        self.username = self.matricule = f"anonyme-{self.pk}"
+        self.email = f"anonyme-{self.pk}@anonyme.invalid"
+        self.first_name = self.last_name = self.filiere = ""
+        self.last_login = None
+        self.is_active = self.doit_changer_mdp = False
+        self.set_unusable_password()
+        self.save()
+        self.echecs_connexion.all().delete()
+
     def __str__(self):
         return f"{self.get_full_name() or self.username} ({self.matricule})"
 
@@ -44,10 +55,23 @@ class TentativeConnexion(models.Model):
     debut = models.DateTimeField(default=timezone.now, db_index=True)
 
     @classmethod
+    def purger(cls, duree):
+        cls.objects.filter(debut__lt=timezone.now() - duree).delete()
+
+    @classmethod
     def compter(cls, cle):
         essai, _ = cls.objects.get_or_create(cle=cle)
         cls.objects.filter(pk=essai.pk).update(echecs=F("echecs") + 1)
         return cls.objects.filter(pk=essai.pk).values_list("echecs", flat=True).first() or 1
+
+
+class CodeAdministrateur(models.Model):
+    """Code à 6 chiffres d'un administrateur (voir double_facteur.py)."""
+    user = models.OneToOneField(Utilisateur, on_delete=models.CASCADE, related_name="code_administrateur")
+    secret = models.CharField(max_length=64)
+    confirme = models.BooleanField(default=False)
+    dernier_pas = models.BigIntegerField(default=0)  # dernier code accepté : il ne ressert pas
+    secours = models.JSONField(default=list)  # empreintes des codes de secours, jamais les codes
 
 
 class EchecConnexion(models.Model):

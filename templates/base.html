@@ -64,6 +64,7 @@
       <li><a href="mailto:{{ ECOLE.email }}">{{ ECOLE.email }}</a></li>
       <li>WhatsApp : {{ ECOLE.whatsapp }}</li>
       <li><a href="{{ ECOLE.site }}" target="_blank" rel="noopener">dit.sn</a></li>
+      <li><a href="{% url 'confidentialite' %}">Données personnelles</a></li>
     </ul>
     <ul>
       {% for r in ECOLE.reseaux %}<li><a href="{{ r.url }}" target="_blank" rel="noopener">{{ r.nom }}</a></li>{% endfor %}

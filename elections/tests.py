@@ -89,3 +89,13 @@ class ElectionTests(TestCase):
         self.client.post(url, periode)
         self.assertEqual(timezone.localtime(Election.objects.get(pk=self.e1.pk).fin_vote).date(), fin.date())
         self.assertEqual(self.action("cloturer_vote", self.e1), [CLOTUREE])
+
+    def test_resultats_publies_restent_visibles_pendant_la_preparation_suivante(self):
+        self.client.force_login(self.etudiant)
+        page = reverse("resultats")
+        self.statut(self.e1, PUBLIEE)
+        self.assertContains(self.client.get(page), "Liste En cours")
+        self.statut(self.e2, OUVERTE)
+        self.assertContains(self.client.get(page), "Aucun résultat")
+        self.statut(self.e2, CLOTUREE)
+        self.assertContains(self.client.get(page), "Aucun résultat")

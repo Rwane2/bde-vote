@@ -19,7 +19,7 @@ from elections.utils import election_courante
 from .decorators import role_required
 from .forms import ChangerMotDePasseForm, ImportEtudiantsForm
 from .importer import importer_et_journaliser
-from .models import EchecConnexion
+from .models import CodeAdministrateur, EchecConnexion
 from .securite import cellule_csv
 
 
@@ -73,7 +73,13 @@ def accueil(request):
 
 @login_required
 def compte(request):
-    return render(request, "comptes/compte.html")
+    code = CodeAdministrateur.objects.filter(user=request.user, confirme=True).first()
+    return render(request, "comptes/compte.html", {
+        "code_actif": code is not None, "codes_restants": len(code.secours) if code else 0})
+
+
+def confidentialite(request):
+    return render(request, "confidentialite.html")
 
 
 class ChangerMotDePasse(PasswordChangeView):

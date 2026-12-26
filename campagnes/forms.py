@@ -23,9 +23,3 @@ class ProgrammeForm(forms.ModelForm):
         fields = ("resume", "axes", "document")
         widgets = {"resume": forms.Textarea(attrs={"rows": 5}),
                    "axes": forms.Textarea(attrs={"rows": 6})}
-
-    def clean_document(self):
-        doc = self.cleaned_data.get("document")
-        if doc and hasattr(doc, "name") and not doc.name.lower().endswith(".pdf"):
-            raise forms.ValidationError("Le document doit être un fichier PDF.")
-        return doc
