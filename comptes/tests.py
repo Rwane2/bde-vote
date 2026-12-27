@@ -10,7 +10,7 @@ from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
-from comptes.demo import COMPTES, comptes_ouverts, refuser_en_production
+from comptes.demo import COMPTES, MOTS_DE_PASSE_PUBLICS, comptes_ouverts, refuser_en_production
 from comptes.importer import importer_etudiants
 from comptes.models import EchecConnexion, TentativeConnexion, Utilisateur
 from comptes.securite import cellule_csv
@@ -145,6 +145,53 @@ class ComptesDemoTests(TestCase):
     def test_developpement_inchange(self):
         refuser_en_production()
         self.assertEqual(self.connexion(COMPTES["ETU001"]), 302)
+
+
+class ChoixMotDePassePublicTests(TestCase):
+    """Un mot de passe de démonstration est refusé partout où l'on peut en choisir un."""
+    ANCIEN, BON = "Un-Vrai-Secret-99", "Girafe-Bleue-77"
+
+    def setUp(self):
+        self.chef = Utilisateur.objects.create_superuser("chef", "c@t.sn", self.ANCIEN, matricule="C1")
+        self.etu = Utilisateur.objects.create_user("E1", email="e@t.sn", matricule="E1", password=self.ANCIEN)
+
+    def verifier(self, user, envoyer):
+        for mdp in sorted(MOTS_DE_PASSE_PUBLICS):
+            with self.subTest(mdp=mdp):
+                self.assertContains(envoyer(mdp), "Ce mot de passe est public")
+                user.refresh_from_db()
+                self.assertTrue(user.check_password(self.ANCIEN))
+        self.assertEqual(envoyer(self.BON).status_code, 302)
+        user.refresh_from_db()
+        self.assertTrue(user.check_password(self.BON))
+
+    def test_mon_compte(self):
+        self.client.force_login(self.etu)
+        self.verifier(self.etu, lambda mdp: self.client.post(
+            reverse("changer_mdp"), {"old_password": self.ANCIEN, "new_password1": mdp, "new_password2": mdp}))
+
+    def test_reinitialisation_par_un_administrateur(self):
+        self.client.force_login(self.chef)
+        url = reverse("admin:auth_user_password_change", args=[self.etu.pk])
+        self.verifier(self.etu, lambda mdp: self.client.post(
+            url, {"password1": mdp, "password2": mdp, "usable_password": "true"}))
+
+    def test_creation_par_un_administrateur(self):
+        self.client.force_login(self.chef)
+        for mdp in sorted(MOTS_DE_PASSE_PUBLICS):
+            r = self.client.post(reverse("admin:comptes_utilisateur_add"), {
+                "username": "N1", "email": "n@t.sn", "matricule": "N1", "role": "etudiant",
+                "password1": mdp, "password2": mdp})
+            self.assertContains(r, "Ce mot de passe est public")
+        self.assertFalse(Utilisateur.objects.filter(username="N1").exists())
+
+    def test_commande_changepassword(self):
+        chemin = "django.contrib.auth.management.commands.changepassword.getpass.getpass"
+        with mock.patch(chemin, return_value=sorted(MOTS_DE_PASSE_PUBLICS)[0]):
+            with self.assertRaises(CommandError):
+                call_command("changepassword", "chef", stdout=StringIO(), stderr=StringIO())
+        self.chef.refresh_from_db()
+        self.assertTrue(self.chef.check_password(self.ANCIEN))
 
 
 @override_settings(DEBUG=True)  # le cas dangereux : réglage de production oublié sur le vrai serveur

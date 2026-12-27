@@ -106,7 +106,7 @@ gunicorn bde_vote.wsgi
   `proxy_set_header X-Forwarded-Proto $scheme;` et `proxy_set_header X-Forwarded-For $remote_addr;`.
   Sans Nginx, laisser `NB_PROXYS=0`.
 - **Ne pas servir `/media/` directement par Nginx** : Django vérifie les droits avant d'envoyer un fichier.
-- **Partir d'une base vide.** Le serveur refuse de démarrer si un compte de démonstration accepte encore son mot de passe public, et ces mots de passe ne permettent jamais de se connecter en production.
+- **Partir d'une base vide.** Le serveur refuse de démarrer si un compte de démonstration accepte encore son mot de passe public, et ces mots de passe ne permettent jamais de se connecter en production. Le site refuse aussi qu'on les choisisse.
 - **Code à 6 chiffres** : à sa première connexion, chaque administrateur relie son téléphone et note ses codes de secours.
 - **Sauvegardes** : copier la base et le dossier `media/` juste avant l'ouverture du vote et juste après la clôture,
   dans un endroit protégé. **Ne pas copier pendant le vote** : comparer deux copies peut révéler le choix d'un électeur.
