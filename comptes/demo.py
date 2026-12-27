@@ -1,11 +1,27 @@
 """Comptes de démonstration : leurs mots de passe sont publics (README), donc interdits en production."""
 from django.conf import settings
-from django.core.exceptions import ImproperlyConfigured
+from django.core.exceptions import ImproperlyConfigured, ValidationError
 
 MDP_ADMIN, MDP_DIRECTEUR, MDP_ETUDIANT = "admin12345", "directeur123", "etudiant123"
 MOTS_DE_PASSE_PUBLICS = {MDP_ADMIN, MDP_DIRECTEUR, MDP_ETUDIANT}
 COMPTES = {"admin": MDP_ADMIN, "DIR001": MDP_DIRECTEUR, "DIR002": MDP_DIRECTEUR,
            **{f"ETU00{i}": MDP_ETUDIANT for i in range(1, 6)}}
+
+
+class MotDePassePublic:
+    """Refuse ces mots de passe dès leur choix (voir AUTH_PASSWORD_VALIDATORS).
+
+    Sinon le changement réussit, puis la connexion échoue en production sans que la personne sache pourquoi.
+    """
+
+    def validate(self, password, user=None):
+        if password in MOTS_DE_PASSE_PUBLICS:
+            raise ValidationError(
+                "Ce mot de passe est public : il figure dans la documentation du projet. Choisissez-en un autre.",
+                code="mot_de_passe_public")
+
+    def get_help_text(self):
+        return "Votre mot de passe ne peut pas être un mot de passe de démonstration."
 
 
 def comptes_ouverts():
